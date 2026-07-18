@@ -1,0 +1,11 @@
+{
+    "name": "riscv32",
+    "targets": {
+        "rtl": {
+            "libraryMapping": {
+                "": "work",
+                "rtl/risc_ins_pkg.svh": "work"
+            }
+        }
+    }
+}
