@@ -1,3 +1,7 @@
+`timescale 1ns/1ps
+`ifndef REGISTERBANK_SV
+`define REGISTERBANK_SV
+
 module RegisterBank(
     input logic clk,
     input logic rst,
@@ -20,7 +24,7 @@ module RegisterBank(
                 Registers[i] = 32'b0;
             end
         end
-        else if (wr_en) begin
+        else if (wr_en && rd != 5'd0) begin
             Registers[rd] <= data_in;
         end
     end
@@ -30,3 +34,4 @@ module RegisterBank(
     assign data_2 = (rs2 == 5'b0) ? 32'b0 : Registers[rs2];
 
 endmodule
+`endif

@@ -1,0 +1,34 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="1KukdJh14sAL7buHGUgP">
+    <mxGraphModel dx="1030" dy="722" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="jqj790N7I6gE9s1P58w1-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=consolas;fontSize=11;" value="Instruction&lt;br&gt;Decoder" vertex="1">
+          <mxGeometry height="120" width="80" x="80" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="jqj790N7I6gE9s1P58w1-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=consolas;fontSize=11;" value="Program&lt;div&gt;Counter&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="80" x="80" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="jqj790N7I6gE9s1P58w1-3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=consolas;fontSize=11;" value="Instruction&lt;div&gt;ROM&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="80" x="240" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="jqj790N7I6gE9s1P58w1-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=consolas;fontSize=11;" value="Data&lt;div&gt;Memory&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="80" x="400" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="jqj790N7I6gE9s1P58w1-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=consolas;fontSize=11;" value="ALU" vertex="1">
+          <mxGeometry height="120" width="80" x="560" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="jqj790N7I6gE9s1P58w1-7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=consolas;fontSize=11;" value="Register&lt;div&gt;Bank&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="80" x="400" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="jqj790N7I6gE9s1P58w1-9" parent="1" style="shape=trapezoid;perimeter=trapezoidPerimeter;whiteSpace=wrap;html=1;shapeInside=1;fixedSize=1;rotation=90;" value="" vertex="1">
+          <mxGeometry height="60" width="120" x="250" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="jqj790N7I6gE9s1P58w1-12" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=consolas;fontSize=11;" value="ALU&lt;div&gt;Decoder&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="80" x="680" y="260" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

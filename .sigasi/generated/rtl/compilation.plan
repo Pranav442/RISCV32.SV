@@ -6,7 +6,42 @@
       "library": "work",
       "resources": [
         {
+          "path": "d:\\riscv32\\rtl\\ALUDecoder.sv",
+          "hdlVersion": "SystemVerilog",
+          "kind": "COMPILE_FILE"
+        },
+        {
           "path": "d:\\riscv32\\rtl\\ALUnit.sv",
+          "hdlVersion": "SystemVerilog",
+          "kind": "COMPILE_FILE"
+        },
+        {
+          "path": "d:\\riscv32\\rtl\\CPU.sv",
+          "hdlVersion": "SystemVerilog",
+          "kind": "COMPILE_FILE"
+        },
+        {
+          "path": "d:\\riscv32\\rtl\\ControlUnit.sv",
+          "hdlVersion": "SystemVerilog",
+          "kind": "COMPILE_FILE"
+        },
+        {
+          "path": "d:\\riscv32\\rtl\\DataMemory.sv",
+          "hdlVersion": "SystemVerilog",
+          "kind": "COMPILE_FILE"
+        },
+        {
+          "path": "d:\\riscv32\\rtl\\InsDecoder.sv",
+          "hdlVersion": "SystemVerilog",
+          "kind": "COMPILE_FILE"
+        },
+        {
+          "path": "d:\\riscv32\\rtl\\InstructionROM.sv",
+          "hdlVersion": "SystemVerilog",
+          "kind": "COMPILE_FILE"
+        },
+        {
+          "path": "d:\\riscv32\\rtl\\ProgramCounter.sv",
           "hdlVersion": "SystemVerilog",
           "kind": "COMPILE_FILE"
         },
