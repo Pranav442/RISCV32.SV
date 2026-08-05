@@ -94,7 +94,7 @@ module CPU #(
     assign mem_data_in = reg_data_2;
 
     always_comb begin
-        case (func3)
+        case (b_branch_t'(func3))
             B_BEQ : branch_en = (reg_data_1 == reg_data_2);
             B_BNE : branch_en = (reg_data_1 != reg_data_2);
             B_BLT : branch_en = ($signed(reg_data_1) < $signed(reg_data_2));
@@ -128,7 +128,8 @@ module CPU #(
         endcase
     end
     
-
+    assign shamt = (opcode == I_ALU) ? curr_ins[24:20] : reg_data_2[4:0];
+    
     ProgramCounter ProgramCounter_instance (
         .clk(clk),
         .rst(rst),
