@@ -65,16 +65,16 @@ module CPU #(
     logic [31:0] alu_res;
     alu_ctrl_t ctrl;
 
-    logic [4:0] shamt;
+    logic [4:0] shamt; //Output from same rs2 range
     logic func7_5;
     imm_sel_t imm_sel;
     logic [31:0] imm_data;
 
-    logic branch_en;
-
+    logic branch_en;//Loop until it is one
 
     assign func7_5 = func7[5];
 
+    //Type of immediate data to be given to imm_data
     always_comb begin
         case (imm_sel)
             i_imm : imm_data = i_imm_data;
@@ -214,7 +214,8 @@ module CPU #(
         .alu_op(alu_op),
         .alu_ctrl(ctrl)
     );
-
-
+    
 endmodule
 `endif
+
+`default_nettype wire

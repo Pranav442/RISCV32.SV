@@ -19,16 +19,19 @@ module RegisterBank(
     integer i;
 
     always_ff @(posedge clk) begin
+        if (wr_en && rd != 5'd0) begin
+            Registers[rd] <= data_in;
+        end
+    end
+
+    always_comb begin
         if (rst) begin
             for(i = 0; i < 32; i = i + 1)begin
                 Registers[i] = 32'b0;
             end
         end
-        else if (wr_en && rd != 5'd0) begin
-            Registers[rd] <= data_in;
-        end
     end
-
+    
     //Keeping output of R0 to constant 0
     assign data_1 = (rs1 == 5'b0) ? 32'b0 : Registers[rs1];
     assign data_2 = (rs2 == 5'b0) ? 32'b0 : Registers[rs2];

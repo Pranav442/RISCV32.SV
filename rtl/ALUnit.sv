@@ -52,9 +52,22 @@ module ALUnit(
 
     end
 
-    assign overflow = res[32];
     assign result = res[31:0];
-    assign zero_flag = (res == 32'd0) ? 1'b1 : 1'b0;
+    assign zero_flag = (result == 32'd0);
+
+    always_comb begin
+        overflow = 1'b0;
+
+        case (ctrl)
+            ALU_ADD : begin
+                overflow = (~(data_in_a[31] ^ data_in_b[31])) && (data_in_a[31] ^ result[31]);
+            end
+            ALU_SUB : begin
+                overflow = (data_in_a[31] ^ data_in_b[31]) && (data_in_a[31] ^ result[31]);
+            end
+            default : overflow = 1'b0;
+        endcase
+    end
 
 endmodule
 `endif

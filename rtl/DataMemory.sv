@@ -13,6 +13,7 @@ module DataMemory(
     output logic [31:0] data_out
 );
     reg [31:0] DataMem [0:1023];
+    wire [31:0] mem_read_data;
 
     integer i;
 
@@ -26,9 +27,11 @@ module DataMemory(
 
     end
 
+    assign mem_read_data = DataMem[read_addr[11:2]];
+
     always_comb begin
         if (rd_en && !wr_en)
-            data_out = DataMem[read_addr[11:2]];
+            data_out = mem_read_data;
         else
             data_out = 32'b0;
     end

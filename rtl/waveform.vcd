@@ -1,0 +1,236 @@
+$date
+	Thu Aug 13 19:49:41 2026
+$end
+$version
+	Icarus Verilog
+$end
+$timescale
+	1ps
+$end
+$scope module TestBench $end
+$var reg 1 ! clk $end
+$var reg 1 " rst $end
+$scope module dut $end
+$var wire 1 ! clk $end
+$var wire 32 # mem_data_in [31:0] $end
+$var wire 32 $ mem_rd_addr [31:0] $end
+$var wire 32 % mem_wr_addr [31:0] $end
+$var wire 1 & pc_count_en $end
+$var wire 1 " rst $end
+$var wire 1 ' zero_flag_reg $end
+$var wire 2 ( wb_sel [1:0] $end
+$var wire 32 ) u_imm_data [31:0] $end
+$var wire 5 * shamt [4:0] $end
+$var wire 32 + s_imm_data [31:0] $end
+$var wire 5 , rs2 [4:0] $end
+$var wire 5 - rs1 [4:0] $end
+$var wire 1 . reg_wr_en $end
+$var wire 32 / reg_data_2 [31:0] $end
+$var wire 32 0 reg_data_1 [31:0] $end
+$var wire 5 1 rd [4:0] $end
+$var wire 1 2 pc_jump_en $end
+$var wire 32 3 pc_jump_addr [31:0] $end
+$var wire 32 4 pc_count_out [31:0] $end
+$var wire 1 5 overflow $end
+$var wire 7 6 opcode [6:0] $end
+$var wire 1 7 mem_wr_en $end
+$var wire 1 8 mem_rd_en $end
+$var wire 32 9 mem_data_out [31:0] $end
+$var wire 32 : j_imm_data [31:0] $end
+$var wire 3 ; imm_sel [2:0] $end
+$var wire 32 < i_imm_data [31:0] $end
+$var wire 1 = func7_5 $end
+$var wire 7 > func7 [6:0] $end
+$var wire 3 ? func3 [2:0] $end
+$var wire 32 @ curr_ins [31:0] $end
+$var wire 4 A ctrl [3:0] $end
+$var wire 32 B b_imm_data [31:0] $end
+$var wire 2 C alu_src_a [1:0] $end
+$var wire 1 D alu_src $end
+$var wire 32 E alu_res [31:0] $end
+$var wire 2 F alu_op [1:0] $end
+$var wire 32 G alu_data_b [31:0] $end
+$var parameter 88 H PROGRAM_FILE $end
+$var reg 32 I alu_data_a [31:0] $end
+$var reg 1 J branch_en $end
+$var reg 32 K imm_data [31:0] $end
+$var reg 32 L reg_write_data [31:0] $end
+$scope module ALUDecoder_instance $end
+$var wire 1 = func7_5 $end
+$var wire 3 M func3 [2:0] $end
+$var wire 2 N alu_op [1:0] $end
+$var reg 4 O alu_ctrl [3:0] $end
+$upscope $end
+$scope module ALUnit_instance $end
+$var wire 4 P ctrl [3:0] $end
+$var wire 32 Q data_in_a [31:0] $end
+$var wire 32 R data_in_b [31:0] $end
+$var wire 5 S shamt [4:0] $end
+$var wire 1 ' zero_flag $end
+$var wire 32 T result [31:0] $end
+$var reg 1 5 overflow $end
+$var reg 33 U res [32:0] $end
+$upscope $end
+$scope module ControlUnit_instance $end
+$var wire 1 J branch_en $end
+$var wire 7 V opcode [6:0] $end
+$var reg 2 W alu_op [1:0] $end
+$var reg 1 D alu_src $end
+$var reg 2 X alu_src_a [1:0] $end
+$var reg 3 Y imm_sel [2:0] $end
+$var reg 1 2 jump_en $end
+$var reg 1 8 mem_rd_en $end
+$var reg 1 7 mem_wr_en $end
+$var reg 1 . reg_wr_en $end
+$var reg 2 Z wb_sel [1:0] $end
+$upscope $end
+$scope module DataMemory_instance $end
+$var wire 1 ! clk $end
+$var wire 32 [ data_in [31:0] $end
+$var wire 32 \ mem_read_data [31:0] $end
+$var wire 1 8 rd_en $end
+$var wire 32 ] read_addr [31:0] $end
+$var wire 1 " rst $end
+$var wire 1 7 wr_en $end
+$var wire 32 ^ write_addr [31:0] $end
+$var reg 32 _ data_out [31:0] $end
+$var integer 32 ` i [31:0] $end
+$upscope $end
+$scope module InsDecoder_instance $end
+$var wire 32 a u_imm_data [31:0] $end
+$var wire 32 b s_imm_data [31:0] $end
+$var wire 5 c rs2 [4:0] $end
+$var wire 5 d rs1 [4:0] $end
+$var wire 5 e rd [4:0] $end
+$var wire 7 f opcode [6:0] $end
+$var wire 32 g j_imm_data [31:0] $end
+$var wire 32 h ins [31:0] $end
+$var wire 32 i i_imm_data [31:0] $end
+$var wire 7 j func7 [6:0] $end
+$var wire 3 k func3 [2:0] $end
+$var wire 32 l b_imm_data [31:0] $end
+$upscope $end
+$scope module InstructionROM_instance $end
+$var wire 32 m ins [31:0] $end
+$var wire 32 n addr [31:0] $end
+$var parameter 88 o PROGRAM_FILE $end
+$var integer 32 p i [31:0] $end
+$upscope $end
+$scope module ProgramCounter_instance $end
+$var wire 1 ! clk $end
+$var wire 1 & count_en $end
+$var wire 32 q jump_addr [31:0] $end
+$var wire 1 2 jump_en $end
+$var wire 1 " rst $end
+$var reg 32 r count [31:0] $end
+$upscope $end
+$scope module RegisterBank_instance $end
+$var wire 1 ! clk $end
+$var wire 32 s data_in [31:0] $end
+$var wire 5 t rd [4:0] $end
+$var wire 5 u rs1 [4:0] $end
+$var wire 5 v rs2 [4:0] $end
+$var wire 1 " rst $end
+$var wire 1 . wr_en $end
+$var wire 32 w data_2 [31:0] $end
+$var wire 32 x data_1 [31:0] $end
+$var integer 32 y i [31:0] $end
+$upscope $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+$comment Show the parameter values. $end
+$dumpall
+b111000001110010011011110110011101110010011000010110110100101110011010000110010101111000 o
+b111000001110010011011110110011101110010011000010110110100101110011010000110010101111000 H
+$end
+#1616000
+$dumpvars
+b100000 y
+b0 x
+b0 w
+b0 v
+b0 u
+b0 t
+b101100 s
+b101000 r
+b101000 q
+b10000000000 p
+b101000 n
+b1101111 m
+b0 l
+b0 k
+b0 j
+b0 i
+b1101111 h
+b0 g
+b1101111 f
+b0 e
+b0 d
+b0 c
+b0 b
+b0 a
+b10000000000 `
+b0 _
+b0 ^
+b0 ]
+b1011001 \
+b0 [
+b10 Z
+b100 Y
+b0 X
+b0 W
+b1101111 V
+b0 U
+b0 T
+b0 S
+b0 R
+b0 Q
+b0 P
+b0 O
+b0 N
+b0 M
+b101100 L
+b0 K
+1J
+b0 I
+b0 G
+b0 F
+b0 E
+0D
+b0 C
+b0 B
+b0 A
+b1101111 @
+b0 ?
+b0 >
+0=
+b0 <
+b100 ;
+b0 :
+b0 9
+08
+07
+b1101111 6
+05
+b101000 4
+b101000 3
+12
+b0 1
+b0 0
+b0 /
+1.
+b0 -
+b0 ,
+b0 +
+b0 *
+b0 )
+b10 (
+1'
+1&
+b0 %
+b0 $
+b0 #
+0"
+1!
+$end
