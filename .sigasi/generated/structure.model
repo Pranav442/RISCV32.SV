@@ -20,6 +20,7 @@
           "platform:/resource/riscv32/Targets/rtl/work/InstructionROM.sv",
           "platform:/resource/riscv32/Targets/rtl/work/ProgramCounter.sv",
           "platform:/resource/riscv32/Targets/rtl/work/RegisterBank.sv",
+          "platform:/resource/riscv32/Targets/rtl/work/StoreUnit.sv",
           "platform:/resource/riscv32/Targets/rtl/work/TestBench.sv",
           "platform:/resource/riscv32/Targets/rtl/work/risc_ins_pkg.sv"
         ],
@@ -155,6 +156,18 @@
           "target": "rtl"
         }
       },
+      "platform:/resource/riscv32/Targets/rtl/work/StoreUnit.sv": {
+        "root": {
+          "project": "riscv32",
+          "version": "default",
+          "target": "rtl"
+        },
+        "actual": {
+          "project": "riscv32",
+          "version": "default",
+          "target": "rtl"
+        }
+      },
       "platform:/resource/riscv32/Targets/rtl/work/TestBench.sv": {
         "root": {
           "project": "riscv32",
@@ -253,6 +266,11 @@
       "type": 1
     },
     {
+      "source": "platform:/resource/riscv32/Targets/rtl/work/StoreUnit.sv",
+      "target": "file:///d:/riscv32/rtl/StoreUnit.sv",
+      "type": 1
+    },
+    {
       "source": "platform:/resource/riscv32/Targets/rtl/work/TestBench.sv",
       "target": "file:///d:/riscv32/rtl/TestBench.sv",
       "type": 1
@@ -315,6 +333,11 @@
       "isLibraryFile": false
     },
     "platform:/resource/riscv32/Targets/rtl/work/RegisterBank.sv": {
+      "library": null,
+      "version": "SystemVerilog",
+      "isLibraryFile": false
+    },
+    "platform:/resource/riscv32/Targets/rtl/work/StoreUnit.sv": {
       "library": null,
       "version": "SystemVerilog",
       "isLibraryFile": false
@@ -414,6 +437,11 @@
       {
         "source": "platform:/resource/riscv32/Targets/rtl/work/RegisterBank.sv",
         "target": "file:///d:/riscv32/rtl/RegisterBank.sv",
+        "type": 1
+      },
+      {
+        "source": "platform:/resource/riscv32/Targets/rtl/work/StoreUnit.sv",
+        "target": "file:///d:/riscv32/rtl/StoreUnit.sv",
         "type": 1
       },
       {

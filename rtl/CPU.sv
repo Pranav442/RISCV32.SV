@@ -47,6 +47,11 @@ module CPU #(
     logic [31:0] mem_data_in;
     logic [31:0] mem_data_out;
 
+    //Load store data
+    logic [3:0] mem_byte_en;
+    logic [31:0] mem_wr_out; //Write data to datamemory
+    logic [31:0] mem_rd_out; //sign/zero extended data from datamemory into register bank
+
     //Register Data
     logic reg_wr_en;
     logic [31:0] reg_data_1;
@@ -173,15 +178,26 @@ module CPU #(
         .data_2(reg_data_2)
     );
 
+    StoreUnit StoreUnit_instance (
+        .func3(func3),
+        .addr_lsb(alu_res[1:0]),
+        .store_data(reg_data_2),
+        .mem_rd_data(mem_data_out),
+        .byte_en(mem_byte_en),
+        .mem_wr_data(mem_wr_out),
+        .load_data(mem_rd_out)
+    );
+
     DataMemory DataMemory_instance (
         .clk(clk),
         .rst(rst),
         .wr_en(mem_wr_en),
         .rd_en(mem_rd_en),
-        .data_in(mem_data_in),
+        .byte_en(mem_byte_en),
+        .data_in(mem_wr_out),
         .read_addr(mem_rd_addr),
         .write_addr(mem_wr_addr),
-        .data_out(mem_data_out)
+        .data_out(mem_rd_out)
     );
 
     ControlUnit ControlUnit_instance (

@@ -51,6 +51,11 @@
           "kind": "COMPILE_FILE"
         },
         {
+          "path": "d:\\riscv32\\rtl\\StoreUnit.sv",
+          "hdlVersion": "SystemVerilog",
+          "kind": "COMPILE_FILE"
+        },
+        {
           "path": "d:\\riscv32\\rtl\\TestBench.sv",
           "hdlVersion": "SystemVerilog",
           "kind": "COMPILE_FILE"
