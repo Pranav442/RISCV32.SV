@@ -1,3 +1,5 @@
+`timescale 1ns / 1ps
+
 package risc_ins_pkg;
 
     //Unique OpCodes

@@ -12,6 +12,16 @@ module TestBench;
     always #5 clk = ~clk;
 
     initial begin
+        $dumpfile("waveform.vcd");
+        $dumpvars(0, TestBench);
+        $dumpvars(0, dut.RegisterBank_instance.Registers[1]);
+        $dumpvars(0, dut.RegisterBank_instance.Registers[2]);
+        $dumpvars(0, dut.RegisterBank_instance.Registers[3]);
+        $dumpvars(0, dut.RegisterBank_instance.Registers[4]);
+        $dumpvars(0, dut.DataMemory_instance.DataMem[0]);
+    end
+
+    initial begin
         repeat (2) @(posedge clk);
         rst = 1'b0;
 
@@ -22,8 +32,6 @@ module TestBench;
             $fatal(1, "Fibonacci failed: memory[0] = %0d, expected 89", dut.DataMemory_instance.DataMem[0]);
 
         $display("Fibonacci passed: memory[0] = %0d", dut.DataMemory_instance.DataMem[0]);
-        $dumpfile("waveform.vcd");
-        $dumpvars(0, TestBench);
         $finish;
     end
 endmodule

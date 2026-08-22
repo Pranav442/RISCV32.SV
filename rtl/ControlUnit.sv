@@ -43,7 +43,7 @@ module ControlUnit(
             I_ALU : begin
                 reg_wr_en = 1'b1; 
                 alu_src = 1'b1;   //Read the immediate value
-                wb_sel = 1'b0;
+                wb_sel = 2'b00;   //ALU result to rd
                 alu_op = 2'b11;   //I-type for ALUdecoder
                 imm_sel = i_imm;
             end
@@ -62,7 +62,7 @@ module ControlUnit(
             J_JMP : begin
                 jump_en = 1'b1;   //Always jump
                 reg_wr_en = 1'b1; //Save return address to rd
-                wb_sel = 2'b10; //PC+4 to rd
+                wb_sel = 2'b10;   //PC+4 to rd
                 imm_sel = j_imm;
             end
             U_LD_REG : begin

@@ -13,7 +13,7 @@ module ALUnit(
     output logic zero_flag,
     output logic overflow
 );
-    reg [32:0] res;
+    reg [31:0] res;
 
     always_comb begin
         case (ctrl)
@@ -47,12 +47,12 @@ module ALUnit(
             ALU_OR  : begin //OR
                 res = data_in_a | data_in_b;
             end
-            default : res = 33'b0;
+            default : res = 32'b0;
         endcase
 
     end
 
-    assign result = res[31:0];
+    assign result = res;
     assign zero_flag = (result == 32'd0);
 
     always_comb begin
