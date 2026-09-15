@@ -127,7 +127,7 @@ module CPU #(
     always_comb begin
         case (wb_sel)
             2'b00: reg_write_data = alu_res;
-            2'b01: reg_write_data = mem_data_out;
+            2'b01: reg_write_data = mem_rd_out;
             2'b10: reg_write_data = pc_count_out + 32'd4;
             default: reg_write_data = alu_res;
         endcase
@@ -197,7 +197,7 @@ module CPU #(
         .data_in(mem_wr_out),
         .read_addr(mem_rd_addr),
         .write_addr(mem_wr_addr),
-        .data_out(mem_rd_out)
+        .data_out(mem_data_out)
     );
 
     ControlUnit ControlUnit_instance (

@@ -1,0 +1,871 @@
+
+===== ALUDecoder.sv =====
+`timescale 1ns/1ps
+`ifndef ALUDECODER_SV
+`define ALUDECODER_SV
+
+import risc_ins_pkg::*;
+
+module ALUDecoder(
+    input r_alu_t func3,
+    input logic func7_5,
+    input logic [1:0] alu_op, // ALU working state
+    output alu_ctrl_t alu_ctrl
+);
+    always_comb begin
+        case (alu_op)
+            2'b00: alu_ctrl = ALU_ADD;
+            2'b01: alu_ctrl = ALU_SUB;
+
+            2'b10: begin
+                case (func3)
+                    IR_ADD_SUB : alu_ctrl = alu_ctrl_t'((func7_5) ? ALU_SUB : ALU_ADD);
+                    IR_SRL_SRA : alu_ctrl = alu_ctrl_t'((func7_5) ? ALU_SRA : ALU_SRL);
+                    IR_SLL     : alu_ctrl = ALU_SLL;
+                    IR_SLT     : alu_ctrl = ALU_SLT;
+                    IR_SLTU    : alu_ctrl = ALU_SLTU;
+                    IR_XOR     : alu_ctrl = ALU_XOR;
+                    IR_OR      : alu_ctrl = ALU_OR;
+                    IR_AND     : alu_ctrl = ALU_AND;
+                    default    : alu_ctrl = ALU_ADD;
+                endcase
+            end
+
+            2'b11: begin
+                case (func3)
+                    IR_ADD_SUB : alu_ctrl = ALU_ADD;
+
+                    IR_SRL_SRA : alu_ctrl = alu_ctrl_t'((func7_5) ? ALU_SRA : ALU_SRL);
+                    IR_SLL     : alu_ctrl = ALU_SLL;
+                    IR_SLT     : alu_ctrl = ALU_SLT;
+                    IR_SLTU    : alu_ctrl = ALU_SLTU;
+                    IR_XOR     : alu_ctrl = ALU_XOR;
+                    IR_OR      : alu_ctrl = ALU_OR;
+                    IR_AND     : alu_ctrl = ALU_AND;
+                    default    : alu_ctrl = ALU_ADD;
+                endcase
+            end
+
+            default : alu_ctrl = ALU_ADD;
+        endcase
+    end
+endmodule
+`endif
+
+===== ALUnit.sv =====
+`timescale 1ns/1ps
+`ifndef ALUNIT_SV
+`define ALUNIT_SV
+
+import risc_ins_pkg::*;
+
+module ALUnit(
+    input logic [31:0] data_in_a, //RS1 data
+    input logic [31:0] data_in_b, //RS2 data
+    input logic [3:0] ctrl,
+    input logic [4:0] shamt,
+    output logic [31:0] result,
+    output logic zero_flag,
+    output logic overflow
+);
+    reg [31:0] res;
+
+    always_comb begin
+        case (ctrl)
+            ALU_ADD : begin //Addition
+                res = data_in_a + data_in_b;
+            end
+            ALU_SUB : begin //Subtraction
+                res = data_in_a - data_in_b;
+            end
+            ALU_SLL : begin //Logical Left
+                res = data_in_a << shamt;
+            end
+            ALU_SRL : begin //Logical Right
+                res = data_in_a >> shamt;
+            end
+            ALU_SRA : begin //Arithmetic Right
+                res = $signed(data_in_a) >>> shamt;
+            end
+            ALU_SLT : begin //Signed Comparision
+                res = ($signed(data_in_a) < $signed(data_in_b));
+            end
+            ALU_SLTU: begin //Unsigned Comparision
+                res = (data_in_a < data_in_b);
+            end
+            ALU_XOR : begin //XOR
+                res = data_in_a ^ data_in_b;
+            end
+            ALU_AND : begin //AND
+                res = data_in_a & data_in_b;
+            end
+            ALU_OR  : begin //OR
+                res = data_in_a | data_in_b;
+            end
+            default : res = 32'b0;
+        endcase
+
+    end
+
+    assign result = res;
+    assign zero_flag = (result == 32'd0);
+
+    always_comb begin
+        overflow = 1'b0;
+
+        case (ctrl)
+            ALU_ADD : begin
+                overflow = (~(data_in_a[31] ^ data_in_b[31])) && (data_in_a[31] ^ result[31]);
+            end
+            ALU_SUB : begin
+                overflow = (data_in_a[31] ^ data_in_b[31]) && (data_in_a[31] ^ result[31]);
+            end
+            default : overflow = 1'b0;
+        endcase
+    end
+
+endmodule
+`endif
+
+===== ControlUnit.sv =====
+`timescale 1ns/1ps
+`ifndef CONTROLUNIT_SV
+`define CONTROLUNIT_SV
+
+import risc_ins_pkg::*;
+
+module ControlUnit(
+    input opcode_t opcode,
+    input logic branch_en,
+    //Memory and Register enable
+    output logic reg_wr_en,
+    output logic mem_wr_en,
+    output logic mem_rd_en,
+    //Multiplexers for alu input and write back
+    output logic alu_src,
+    output logic [1:0] alu_src_a, //00=rs1,01=PC,10=zero
+    output logic [1:0] wb_sel,
+    //Program counter
+    output logic jump_en,
+    //Alu decoder unit
+    output logic [1:0] alu_op,
+    //Immediate slector
+    output imm_sel_t imm_sel
+);
+
+    always_comb begin
+        
+        reg_wr_en = 1'b0;
+        mem_wr_en = 1'b0;
+        mem_rd_en = 1'b0;
+        alu_src = 1'b0;
+        alu_src_a = 2'b00;
+        wb_sel = 2'b00;
+        jump_en = 1'b0;
+        alu_op = 2'b00;
+        imm_sel = i_imm;
+
+        case (opcode)
+            R_ALU : begin
+                reg_wr_en = 1'b1; //Save result in rd
+                alu_op = 2'b10;   //R-type for ALUdecoder
+            end
+            I_ALU : begin
+                reg_wr_en = 1'b1; 
+                alu_src = 1'b1;   //Read the immediate value
+                wb_sel = 2'b00;   //ALU result to rd
+                alu_op = 2'b11;   //I-type for ALUdecoder
+                imm_sel = i_imm;
+            end
+            S_STR_MEM : begin
+                mem_wr_en = 1'b1; //Write to Datamemory
+                alu_src = 1'b1;
+                imm_sel = s_imm;
+            end
+            B_BRANCH : begin
+                alu_op = 2'b01;   //Subtract from ALUdecoder
+                imm_sel = b_imm;
+                if (branch_en == 1'b1) begin
+                    jump_en = 1'b1;
+                end
+            end
+            J_JMP : begin
+                jump_en = 1'b1;   //Always jump
+                reg_wr_en = 1'b1; //Save return address to rd
+                wb_sel = 2'b10;   //PC+4 to rd
+                imm_sel = j_imm;
+            end
+            U_LD_REG : begin
+                alu_src_a = 2'b10;
+                alu_src = 1'b1;
+                reg_wr_en = 1'b1;
+                imm_sel = u_imm;
+            end
+            I_IND_JMP : begin
+                reg_wr_en = 1'b1;
+                jump_en = 1'b1;
+                wb_sel = 2'b10;
+                imm_sel = i_imm;
+            end
+            I_LD_MEM : begin
+                reg_wr_en = 1'b1;
+                mem_rd_en = 1'b1;
+                alu_src = 1'b1;
+                wb_sel = 2'b01;
+                imm_sel = i_imm;
+            end
+            U_LD_PC : begin
+                reg_wr_en = 1'b1;
+                alu_src_a = 2'b01;
+                alu_src = 1'b1;
+                imm_sel = u_imm;
+            end
+            default : begin
+                //Remains 0
+            end
+        endcase
+        
+    end
+    
+endmodule
+`endif
+
+===== CPU.sv =====
+`default_nettype none
+
+`timescale 1ns/1ps
+`ifndef CPU_SV
+`define CPU_SV
+
+import risc_ins_pkg::*;
+
+module CPU #(
+    parameter PROGRAM_FILE = "program.hex"
+)(
+    input wire clk,
+    input wire rst
+);
+
+    //Program counter
+    logic pc_count_en;
+    logic [31:0] pc_jump_addr;
+    logic [31:0] pc_count_out;
+    logic pc_jump_en;
+
+    //Instruction
+    logic [31:0] curr_ins;
+
+    //Register address
+    logic [4:0] rs1;
+    logic [4:0] rs2;
+    logic [4:0] rd;
+    //Instruction decoder
+
+    opcode_t opcode;
+    logic [2:0] func3;
+    logic [6:0] func7;
+    //Immediate value of decoder
+
+    logic [31:0] u_imm_data;
+    logic [31:0] i_imm_data;
+    logic [31:0] s_imm_data;
+    logic [31:0] b_imm_data;
+    logic [31:0] j_imm_data;
+
+    //Data memeory
+    logic mem_wr_en;
+    logic mem_rd_en;
+    logic [31:0] mem_rd_addr;
+    logic [31:0] mem_wr_addr;
+    logic [31:0] mem_data_in;
+    logic [31:0] mem_data_out;
+
+    //Load store data
+    logic [3:0] mem_byte_en;
+    logic [31:0] mem_wr_out; //Write data to datamemory
+    logic [31:0] mem_rd_out; //sign/zero extended data from datamemory into register bank
+
+    //Register Data
+    logic reg_wr_en;
+    logic [31:0] reg_data_1;
+    logic [31:0] reg_data_2;
+    logic [31:0] reg_write_data;
+
+    logic alu_src;
+    logic [1:0] alu_op;
+    logic zero_flag_reg;
+    logic [1:0] wb_sel;
+    logic overflow;
+    logic [1:0] alu_src_a;
+
+    logic [31:0] alu_data_a;
+    logic [31:0] alu_data_b;
+    logic [31:0] alu_res;
+    alu_ctrl_t ctrl;
+
+    logic [4:0] shamt; //Output from same rs2 range
+    logic func7_5;
+    imm_sel_t imm_sel;
+    logic [31:0] imm_data;
+
+    logic branch_en;//Loop until it is one
+
+    assign func7_5 = func7[5];
+
+    //Type of immediate data to be given to imm_data
+    always_comb begin
+        case (imm_sel)
+            i_imm : imm_data = i_imm_data;
+            s_imm : imm_data = s_imm_data;
+            b_imm : imm_data = b_imm_data;
+            u_imm : imm_data = u_imm_data;
+            j_imm : imm_data = j_imm_data;
+            default : imm_data = 32'b0;
+        endcase
+    end
+
+    //PC control
+    assign pc_count_en = 1'b1;
+
+    assign mem_wr_addr = alu_res;
+    assign mem_rd_addr = alu_res;
+    assign mem_data_in = reg_data_2;
+
+    always_comb begin
+        case (b_branch_t'(func3))
+            B_BEQ : branch_en = (reg_data_1 == reg_data_2);
+            B_BNE : branch_en = (reg_data_1 != reg_data_2);
+            B_BLT : branch_en = ($signed(reg_data_1) < $signed(reg_data_2));
+            B_BGE : branch_en = ($signed(reg_data_1) >= $signed(reg_data_2));
+            B_BLTU: branch_en = (reg_data_1 < reg_data_2);
+            B_BGEU: branch_en = (reg_data_1 >= reg_data_2);
+            default : branch_en = 1'b0;
+        endcase
+        
+    end
+    
+    assign pc_jump_addr = (opcode == I_IND_JMP) ? ((reg_data_1 + imm_data) & 32'hFFFF_FFFE) : (pc_count_out + imm_data);
+
+    always_comb begin
+        case (alu_src_a)
+            2'b00 : alu_data_a = reg_data_1;
+            2'b01 : alu_data_a = pc_count_out;
+            2'b10 : alu_data_a = 32'd0;
+            default : alu_data_a = reg_data_1;
+        endcase
+    end
+
+    assign alu_data_b = (alu_src) ? imm_data : reg_data_2;
+
+    always_comb begin
+        case (wb_sel)
+            2'b00: reg_write_data = alu_res;
+            2'b01: reg_write_data = mem_data_out;
+            2'b10: reg_write_data = pc_count_out + 32'd4;
+            default: reg_write_data = alu_res;
+        endcase
+    end
+    
+    assign shamt = (opcode == I_ALU) ? curr_ins[24:20] : reg_data_2[4:0];
+    
+    ProgramCounter ProgramCounter_instance (
+        .clk(clk),
+        .rst(rst),
+        .count_en(pc_count_en),
+        .jump_en(pc_jump_en),
+        .jump_addr(pc_jump_addr),
+        .count(pc_count_out)
+    );
+
+    InstructionROM #(
+        .PROGRAM_FILE(PROGRAM_FILE)
+    ) InstructionROM_instance (
+        .addr(pc_count_out),
+        .ins(curr_ins)
+    );
+
+    InsDecoder InsDecoder_instance (
+        .ins(curr_ins),
+        .opcode(opcode),
+        .rd(rd),
+        .rs1(rs1),
+        .rs2(rs2),
+        .func3(func3),
+        .func7(func7),
+        .u_imm_data(u_imm_data),
+        .i_imm_data(i_imm_data),
+        .s_imm_data(s_imm_data),
+        .b_imm_data(b_imm_data),
+        .j_imm_data(j_imm_data)
+    );
+
+    RegisterBank RegisterBank_instance (
+        .clk(clk),
+        .rst(rst),
+        .rs1(rs1),
+        .rs2(rs2),
+        .rd(rd),
+        .data_in(reg_write_data),
+        .wr_en(reg_wr_en),
+        .data_1(reg_data_1),
+        .data_2(reg_data_2)
+    );
+
+    StoreUnit StoreUnit_instance (
+        .func3(func3),
+        .addr_lsb(alu_res[1:0]),
+        .store_data(reg_data_2),
+        .mem_rd_data(mem_data_out),
+        .byte_en(mem_byte_en),
+        .mem_wr_data(mem_wr_out),
+        .load_data(mem_rd_out)
+    );
+
+    DataMemory DataMemory_instance (
+        .clk(clk),
+        .rst(rst),
+        .wr_en(mem_wr_en),
+        .rd_en(mem_rd_en),
+        .byte_en(mem_byte_en),
+        .data_in(mem_wr_out),
+        .read_addr(mem_rd_addr),
+        .write_addr(mem_wr_addr),
+        .data_out(mem_rd_out)
+    );
+
+    ControlUnit ControlUnit_instance (
+        .opcode(opcode),
+        .branch_en(branch_en),
+        .reg_wr_en(reg_wr_en),
+        .mem_wr_en(mem_wr_en),
+        .mem_rd_en(mem_rd_en),
+        .alu_src_a(alu_src_a),
+        .alu_src(alu_src),
+        .wb_sel(wb_sel),
+        .jump_en(pc_jump_en),
+        .alu_op(alu_op),
+        .imm_sel(imm_sel)
+    );
+
+    ALUnit ALUnit_instance (
+        .data_in_a(alu_data_a),
+        .data_in_b(alu_data_b),
+        .ctrl(ctrl),
+        .shamt(shamt),
+        .result(alu_res),
+        .zero_flag(zero_flag_reg),
+        .overflow(overflow)
+    );
+
+    ALUDecoder ALUDecoder_instance (
+        .func3(r_alu_t'(func3)),
+        .func7_5(func7_5),
+        .alu_op(alu_op),
+        .alu_ctrl(ctrl)
+    );
+    
+endmodule
+`endif
+
+`default_nettype wire
+
+===== DataMemory.sv =====
+`timescale 1ns/1ps
+`ifndef DATAMEMORY_SV
+`define DATAMEMORY_SV
+
+module DataMemory(
+    input logic clk,
+    input logic rst,
+    input logic wr_en,
+    input logic rd_en,
+    input logic [3:0] byte_en,
+    input logic [31:0] data_in,
+    input logic [31:0] read_addr,
+    input logic [31:0] write_addr,
+    output logic [31:0] data_out
+);
+    reg [31:0] DataMem [0:1023];
+    wire [31:0] mem_read_data;
+
+    integer i;
+
+    always_ff @(posedge clk) begin
+        if (rst)
+            for(i = 0; i < 1024; i = i + 1)
+                DataMem[i] <= 32'd0;
+
+        else if (wr_en && !rd_en) begin
+            if (byte_en[0])
+                DataMem[write_addr[11:2]][7:0] <= data_in[7:0];
+            if (byte_en[1])
+                DataMem[write_addr[11:2]][15:8] <= data_in[15:8];
+            if (byte_en[2]) 
+                DataMem[write_addr[11:2]][23:16] <= data_in[23:16];
+            if (byte_en[3])
+                DataMem[write_addr[11:2]][31:24] <= data_in[31:24];
+        end
+    end
+
+    assign mem_read_data = DataMem[read_addr[11:2]];
+
+    always_comb begin
+        if (rd_en && !wr_en)
+            data_out = mem_read_data;
+        else
+            data_out = 32'b0;
+    end
+
+
+endmodule
+`endif
+
+===== InsDecoder.sv =====
+`timescale 1ns/1ps
+`ifndef INSDECODER_SV
+`define INSDECODER_SV
+
+import risc_ins_pkg::*;
+
+
+module InsDecoder(
+    input logic [31:0] ins,
+    output opcode_t opcode,
+    output logic [4:0] rd,
+    output logic [4:0] rs1,
+    output logic [4:0] rs2,
+    output logic [2:0] func3,
+    output logic [6:0] func7,
+    output logic [31:0] u_imm_data,
+    output logic [31:0] i_imm_data,
+    output logic [31:0] s_imm_data,
+    output logic [31:0] b_imm_data,
+    output logic [31:0] j_imm_data
+);
+
+    //R-Type
+    assign opcode = opcode_t'(ins[6:0]);
+    assign rd = ins[11:7];
+    assign func3 = ins[14:12];
+    assign rs1 = ins[19:15];
+    assign rs2 = ins[24:20];
+    assign func7 = ins[31:25];
+    //I-Type
+    assign i_imm_data = {{20{ins[31]}},ins[31:20]};
+    //S-Type
+    assign s_imm_data = {{20{ins[31]}},ins[31:25],ins[11:7]};
+    //B-Type
+    assign b_imm_data = {{19{ins[31]}},ins[31],ins[7],ins[30:25],ins[11:8],1'b0};
+    //U-type
+    assign u_imm_data = {ins[31],ins[30:12],{12{1'b0}}};
+    //J-type
+    assign j_imm_data = {{11{ins[31]}},ins[31],ins[19:12],ins[20],ins[30:21],1'b0};
+
+endmodule
+`endif
+
+===== InstructionROM.sv =====
+`timescale 1ns/1ps
+`ifndef INSTRUCTIONROM_SV
+`define INSTRUCTIONROM_SV
+
+module InstructionROM #(
+    parameter PROGRAM_FILE = ""
+) (
+    input logic [31:0] addr,
+    output logic [31:0] ins
+);
+    reg [31:0] mem [0:1023];
+
+    integer i;
+
+    initial begin
+        for(i = 0; i < 1024; i = i + 1)
+            mem[i] = 32'd0;
+        if (PROGRAM_FILE != "")
+            $readmemh(PROGRAM_FILE, mem);
+    end
+
+    assign ins = mem[addr[11:2]]; //double Right shift for divide by zero 
+
+endmodule
+`endif
+
+===== ProgramCounter.sv =====
+`timescale 1ns/1ps
+`ifndef PROGRAMCOUNTER_SV
+`define PROGRAMCOUNTER_SV
+
+module ProgramCounter(
+    input logic clk,
+    input logic rst,
+    input logic count_en,
+    input logic jump_en,
+    input logic [31:0] jump_addr,
+    output logic [31:0] count
+);
+    always_ff @(posedge clk) begin
+        if (rst)
+            count <= 32'b0;
+        else if (jump_en)
+            count <= jump_addr;
+        else if (count_en)
+            count <= count + 4;
+    end
+
+endmodule
+`endif
+
+===== RegisterBank.sv =====
+`timescale 1ns/1ps
+`ifndef REGISTERBANK_SV
+`define REGISTERBANK_SV
+
+module RegisterBank(
+    input logic clk,
+    input logic rst,
+    input logic [4:0] rs1, //Source Register 1
+    input logic [4:0] rs2, //Source Register 2
+    input logic [4:0] rd, //Destination Register
+    input logic [31:0] data_in, //Data to be writeback
+    input logic wr_en, //Writing enable
+    //input logic reg_en,
+    output logic [31:0] data_1, //Output data of rs1
+    output logic [31:0] data_2 //Output data of rs2
+);
+    logic [31:0] Registers [0:31];
+
+    integer i;
+
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            for(i = 0; i < 32; i = i + 1)begin
+                Registers[i] <= 32'b0;
+            end
+        end
+        else if (wr_en && rd != 5'd0) begin
+            Registers[rd] <= data_in;
+        end
+    end
+    
+    //Keeping output of R0 to constant 0
+    assign data_1 = (rs1 == 5'b0) ? 32'b0 : Registers[rs1];
+    assign data_2 = (rs2 == 5'b0) ? 32'b0 : Registers[rs2];
+
+endmodule
+`endif
+
+===== risc_ins_pkg.sv =====
+`timescale 1ns / 1ps
+
+package risc_ins_pkg;
+
+    //Unique OpCodes
+    typedef enum logic [6:0] {
+        U_LD_REG = 7'b0110111,
+        U_LD_PC = 7'b0010111,
+        J_JMP = 7'b1101111,
+        I_IND_JMP = 7'b1100111,
+        B_BRANCH = 7'b1100011,
+        I_LD_MEM = 7'b0000011,
+        S_STR_MEM = 7'b0100011,
+        I_ALU = 7'b0010011,
+        R_ALU = 7'b0110011,
+        I_MEM_SYNC = 7'b0001111,
+        I_SYS = 7'b1110011
+    } opcode_t;
+
+    //Alu Instructions for Imm and Reg type
+    typedef enum logic [2:0] {
+        IR_ADD_SUB = 3'b000,
+        IR_SLL = 3'b001,
+        IR_SLT = 3'b010,
+        IR_SLTU = 3'b011,
+        IR_XOR = 3'b100,
+        IR_SRL_SRA = 3'b101,
+        IR_OR = 3'b110,
+        IR_AND = 3'b111
+    } r_alu_t;
+
+    //Branch type instruction
+    typedef enum logic [2:0] {
+        B_BEQ = 3'b000,
+        B_BNE = 3'b001,
+        B_BLT = 3'b100,
+        B_BGE = 3'b101,
+        B_BLTU = 3'b110,
+        B_BGEU = 3'b111
+    } b_branch_t;
+
+    //Load memory type instruction
+    typedef enum logic [2:0] {
+        I_LB = 3'b000,
+        I_LH = 3'b001,
+        I_LW = 3'b010,
+        I_LBU = 3'b100,
+        I_LHU = 3'b101
+    } b_load_t;
+
+    //Store memory type instruction
+    typedef enum logic [2:0] {
+        S_SB = 3'b000,
+        S_SH = 3'b001,
+        S_SW = 3'b010
+    } s_store_t;
+
+    //System based instruction
+    typedef enum logic [2:0] {
+        I_FENCE,
+        I_FENCET,
+        I_PAUSE,
+        I_ECALL,
+        I_EBREAK
+    } i_sys_t;
+
+    // Dedicated 4-bit ALU Control Signals
+    // The MSB mirrors func7[5]
+    typedef enum logic [3:0] {
+        ALU_ADD  = 4'b0000,
+        ALU_SUB  = 4'b1000,
+        ALU_SLL  = 4'b0001,
+        ALU_SLT  = 4'b0010,
+        ALU_SLTU = 4'b0011,
+        ALU_XOR  = 4'b0100,
+        ALU_SRL  = 4'b0101,
+        ALU_SRA  = 4'b1101,
+        ALU_OR   = 4'b0110,
+        ALU_AND  = 4'b0111
+    } alu_ctrl_t;
+
+    //Immediate Selector
+    typedef enum logic [2:0] {
+        i_imm = 3'b000,
+        s_imm = 3'b001,
+        b_imm = 3'b010,
+        u_imm = 3'b011,
+        j_imm = 3'b100
+    } imm_sel_t;
+endpackage
+
+===== StoreUnit.sv =====
+`timescale 1ns/1ps
+`ifndef STOREUNIT_SV
+`define STOREUNIT_SV
+
+import risc_ins_pkg::*;
+
+module StoreUnit(
+    input logic [2:0] func3,
+    input logic [1:0] addr_lsb,
+    input logic [31:0] store_data,
+    output logic [3:0] byte_en,
+    output logic [31:0] mem_wr_data,
+    input logic [31:0] mem_rd_data,
+    output logic [31:0] load_data
+);
+//store
+always_comb begin
+    case (s_store_t'(func3))
+        S_SB : begin
+            byte_en = 4'b0001 << addr_lsb;
+            mem_wr_data = {4{store_data[7:0]}};
+        end
+        S_SH : begin
+            byte_en = 4'b0011 << addr_lsb;
+            mem_wr_data = {2{store_data[15:0]}};
+        end
+        S_SW : begin
+            byte_en = 4'b1111;
+            mem_wr_data = store_data;
+        end
+        default : begin
+            byte_en = 4'b0000;
+            mem_wr_data = 32'b0;
+        end
+    endcase
+end
+
+//load
+logic [7:0] byte_sel;
+logic [15:0] half_sel;
+
+always_comb begin
+    case (addr_lsb)
+        2'b00 : begin
+            byte_sel = mem_rd_data[7:0];
+        end
+        2'b01 : begin
+            byte_sel = mem_rd_data[15:8];
+        end
+        2'b10 : begin
+            byte_sel = mem_rd_data[23:16];
+        end
+        2'b11 : begin
+            byte_sel = mem_rd_data[31:24];
+        end
+    endcase
+    half_sel = (addr_lsb[1] == 1'b0) ? mem_rd_data[15:0] : mem_rd_data[31:16];
+end
+always_comb begin
+    case (b_load_t'(func3))
+        I_LB : begin
+            load_data = {{24{byte_sel[7]}}, byte_sel};
+        end
+        I_LH : begin
+            load_data = {{16{half_sel[15]}}, half_sel};
+        end
+        I_LW : begin
+            load_data = mem_rd_data;
+        end
+        I_LBU : begin
+            load_data = {24'b0, byte_sel};
+        end
+        I_LHU : begin
+            load_data = {16'b0, half_sel};
+        end
+        default : begin
+            load_data = 32'b0;
+        end
+    endcase
+end
+endmodule
+`endif
+
+===== TestBench.sv =====
+`timescale 1ns/1ps
+
+module TestBench;
+    logic clk = 1'b0;
+    logic rst = 1'b1;
+
+    CPU #(.PROGRAM_FILE("program.hex")) dut (
+        .clk(clk),
+        .rst(rst)
+    );
+
+    always #5 clk = ~clk;
+
+    initial begin
+        $dumpfile("waveform.vcd");
+        $dumpvars(0, TestBench);
+        $dumpvars(0, dut.RegisterBank_instance.Registers[1]);
+        $dumpvars(0, dut.RegisterBank_instance.Registers[2]);
+        $dumpvars(0, dut.RegisterBank_instance.Registers[3]);
+        $dumpvars(0, dut.RegisterBank_instance.Registers[4]);
+        $dumpvars(0, dut.DataMemory_instance.DataMem[0]);
+    end
+
+    initial begin
+        repeat (2) @(posedge clk);
+        rst = 1'b0;
+
+        repeat (160) @(posedge clk);
+        #1;
+
+        if (dut.DataMemory_instance.DataMem[0] !== 32'd89)
+            $fatal(1, "Fibonacci failed: memory[0] = %0d, expected 89", dut.DataMemory_instance.DataMem[0]);
+
+        $display("Fibonacci passed: memory[0] = %0d", dut.DataMemory_instance.DataMem[0]);
+        $finish;
+    end
+endmodule
