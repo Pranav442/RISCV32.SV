@@ -15,7 +15,8 @@ module ALUnit(
 );
     reg [31:0] res;
 
-    always_comb begin
+
+    always@(*) begin
         case (ctrl)
             ALU_ADD : begin //Addition
                 res = data_in_a + data_in_b;
@@ -55,7 +56,7 @@ module ALUnit(
     assign result = res;
     assign zero_flag = (result == 32'd0);
 
-    always_comb begin
+    always@(*) begin
         overflow = 1'b0;
 
         case (ctrl)

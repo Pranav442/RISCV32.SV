@@ -14,7 +14,7 @@ module StoreUnit(
     output logic [31:0] load_data
 );
     //store
-    always_comb begin
+    always@(*) begin
         case (s_store_t'(func3))
             S_SB : begin
                 byte_en = 4'b0001 << addr_lsb;
@@ -52,7 +52,7 @@ module StoreUnit(
     logic [7:0] byte_sel;
     logic [15:0] half_sel;
 
-    always_comb begin
+    always@(*) begin
         case (addr_lsb)
             2'b00 : begin
                 byte_sel = mem_rd_data[7:0];
@@ -66,10 +66,13 @@ module StoreUnit(
             2'b11 : begin
                 byte_sel = mem_rd_data[31:24];
             end
+            default : begin
+                byte_sel = 8'b0;
+            end
         endcase
         half_sel = (addr_lsb[1] == 1'b0) ? mem_rd_data[15:0] : mem_rd_data[31:16];
     end
-    always_comb begin
+    always@(*) begin
         case (b_load_t'(func3))
             I_LB : begin
                 load_data = {{24{byte_sel[7]}}, byte_sel};

@@ -1,2 +1,13 @@
 project.sigasi
-/.sigasi/
+.sigasi/
+*.elf
+*.bin
+*.asm
+*.vvp
+*.vcd
+filelist.txt
+*.$*
+*.bkp
+*.drawio.bkp
+Thumb.db
+.DS_Store
