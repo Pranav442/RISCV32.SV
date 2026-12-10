@@ -15,3 +15,4 @@ note.md
 structure/
 riscv-tests/
 all_rtl.txt
+obj_dir/
