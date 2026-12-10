@@ -11,3 +11,7 @@ filelist.txt
 *.drawio.bkp
 Thumb.db
 .DS_Store
+note.md
+structure/
+riscv-tests/
+all_rtl.txt

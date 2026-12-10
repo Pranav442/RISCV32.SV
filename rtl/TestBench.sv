@@ -6,7 +6,10 @@ module TestBench;
 
     CPU #(.PROGRAM_FILE("sim/program.hex")) dut (
         .clk(clk),
-        .rst(rst)
+        .rst(rst),
+        .ecall(),
+        .ebreak(),
+        .illegal()
     );
 
     always #5 clk = ~clk;
@@ -16,7 +19,7 @@ module TestBench;
         $dumpvars(0, TestBench);
         $dumpvars(0, dut.RegisterBank_instance.Registers[2]);
         $dumpvars(0, dut.RegisterBank_instance.Registers[10]);
-        $dumpvars(0, dut.DataMemory_instance.DataMem[0]);
+        $dumpvars(0, dut.Memory_instance.mem[0]);
     end
 
     initial begin

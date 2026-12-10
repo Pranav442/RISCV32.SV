@@ -2,7 +2,9 @@
 `ifndef PROGRAMCOUNTER_SV
 `define PROGRAMCOUNTER_SV
 
-module ProgramCounter(
+module ProgramCounter #(
+    parameter logic [31:0] RESET_PC = 32'h0000_0000
+)(
     input logic clk,
     input logic rst,
     input logic count_en,
@@ -12,11 +14,11 @@ module ProgramCounter(
 );
     always_ff @(posedge clk) begin
         if (rst)
-            count <= 32'b0;
+            count <= RESET_PC;
         else if (jump_en)
             count <= jump_addr;
         else if (count_en)
-            count <= count + 4;
+            count <= count + 32'd4;
     end
 
 endmodule

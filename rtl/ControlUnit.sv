@@ -20,7 +20,10 @@ module ControlUnit(
     //Alu decoder unit
     output logic [1:0] alu_op,
     //Immediate slector
-    output imm_sel_t imm_sel
+    output imm_sel_t imm_sel,
+    //CSR
+    input logic [2:0] func3,
+    output logic csr_en
 );
 
     always_comb begin
@@ -34,6 +37,7 @@ module ControlUnit(
         jump_en = 1'b0;
         alu_op = 2'b00;
         imm_sel = i_imm;
+        csr_en = 1'b0;
 
         case (opcode)
             R_ALU : begin
@@ -90,8 +94,12 @@ module ControlUnit(
                 alu_src = 1'b1;
                 imm_sel = u_imm;
             end
-            default : begin
-                //Remains 0
+            I_SYS : begin
+                if (func3 != 3'b000 && func3 != 3'b100) begin
+                    csr_en = 1'b1;
+                    reg_wr_en = 1'b1;
+                    wb_sel = 2'b11;
+                end
             end
         endcase
         

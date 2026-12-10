@@ -1,11 +1,10 @@
 int main() {
-	int a = 15;
-	int b = 27;
-	int result = 0;
-	while ( b > 0) {
-		result = result + a;
+	int a = 10;
+	int b = 20;
+	int res = 0;
+	while (b > 0) {
+		res = res + a;
 		b = b - 1;
 	}
-
-	return result;
+	return res;
 }

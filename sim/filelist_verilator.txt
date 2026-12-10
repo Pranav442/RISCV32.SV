@@ -1,0 +1,13 @@
+rtl/risc_ins_pkg.sv
+rtl/ALUDecoder.sv
+rtl/ALUnit.sv
+rtl/CPU.sv
+rtl/CSRUnit.sv
+rtl/ControlUnit.sv
+rtl/DataMemory.sv
+rtl/InsDecoder.sv
+rtl/InstructionROM.sv
+rtl/Memory.sv
+rtl/ProgramCounter.sv
+rtl/RegisterBank.sv
+rtl/StoreUnit.sv

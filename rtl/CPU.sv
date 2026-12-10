@@ -7,10 +7,17 @@
 import risc_ins_pkg::*;
 
 module CPU #(
-    parameter PROGRAM_FILE = "program.hex"
+    parameter PROGRAM_FILE = "program.hex",
+    parameter logic [31:0] RESET_PC = 32'h0000_0000
 )(
     input wire clk,
-    input wire rst
+    input wire rst,
+    output logic ecall,
+    output logic ebreak,
+    output logic illegal,
+    output logic dbg_mem_wr_en,
+    output logic [31:0] dbg_mem_addr,
+    output logic [31:0] dbg_mem_data
 );
 
     //Program counter
@@ -44,7 +51,6 @@ module CPU #(
     logic mem_rd_en;
     logic [31:0] mem_rd_addr;
     logic [31:0] mem_wr_addr;
-    logic [31:0] mem_data_in;
     logic [31:0] mem_data_out;
 
     //Load store data
@@ -75,9 +81,88 @@ module CPU #(
     imm_sel_t imm_sel;
     logic [31:0] imm_data;
 
-    logic branch_en;//Loop until it is one
+    logic branch_en; //Loop until it is one
+
+    logic csr_en, mret, trap_en;
+    logic [31:0] csr_rdata, mtvec_out, mepc_out;
+    logic [31:0] trap_cause, trap_val;
+    logic pc_jump_en_ctrl; // From ControlUnit
+
+    logic load_misalign, store_misalign;
+
+    always_comb begin
+        load_misalign = 1'b0;
+
+        if (mem_rd_en) begin
+            case (b_load_t'(func3))
+                I_LH, I_LHU : load_misalign = alu_res[0];
+                I_LW        : load_misalign = (alu_res[1:0] != 2'b00);
+                default     : load_misalign = 1'b0;
+            endcase
+        end
+    end
+    always_comb begin
+        store_misalign = 1'b0;
+        if (mem_wr_en) begin
+            case (s_store_t'(func3))
+                S_SH : store_misalign = alu_res[0];
+                S_SW : store_misalign = (alu_res[1:0] != 2'b00);
+                default : store_misalign = 1'b0;
+            endcase
+        end
+    end
+
+
+    assign ecall = (curr_ins == 32'h0000_0073);
+    assign ebreak = (curr_ins == 32'h0010_0073);
+    assign mret = (curr_ins == 32'h3020_0073);
 
     assign func7_5 = func7[5];
+
+    always_comb begin
+        case (opcode)
+            R_ALU, I_ALU, S_STR_MEM, B_BRANCH, J_JMP, U_LD_REG, U_LD_PC, I_IND_JMP, I_LD_MEM, I_MEM_SYNC : illegal = 1'b0; // FENCE = NOP
+            I_SYS   : illegal = ~(ecall | ebreak | mret | csr_en); // CSR ops count as illegal
+            default : illegal = 1'b1;
+        endcase
+    end
+
+    assign trap_en = illegal | ecall | ebreak | load_misalign | store_misalign;
+
+    always_comb begin
+        trap_val = 32'd0;
+        if (ecall) trap_cause = 32'd11; //ECALL
+        else if (ebreak) begin
+            trap_cause = 32'd3; // Breakpoint
+        end
+        else if (load_misalign) begin
+            trap_cause = 32'd4; // Load misalignment
+            trap_val = alu_res; // Address of misaligned load
+        end
+        else if (store_misalign) begin
+            trap_cause = 32'd6; // Store misalignment
+            trap_val = alu_res; // Address of misaligned store
+        end
+        else begin
+            trap_cause = 32'd2; // Illegal instruction
+            trap_val = curr_ins;
+        end
+    end
+
+    assign pc_jump_en = pc_jump_en_ctrl | trap_en | mret;
+
+    always_comb begin
+        if (trap_en)
+            pc_jump_addr = mtvec_out;
+        else if (mret)
+            pc_jump_addr = mepc_out;
+        else if (opcode == I_IND_JMP)
+            pc_jump_addr = (reg_data_1 + imm_data) & 32'hFFFF_FFFE;
+        else
+            pc_jump_addr = pc_count_out + imm_data;
+    end
+
+
 
     //Type of immediate data to be given to imm_data
     always_comb begin
@@ -96,7 +181,6 @@ module CPU #(
 
     assign mem_wr_addr = alu_res;
     assign mem_rd_addr = alu_res;
-    assign mem_data_in = reg_data_2;
 
     always_comb begin
         case (b_branch_t'(func3))
@@ -108,10 +192,8 @@ module CPU #(
             B_BGEU: branch_en = (reg_data_1 >= reg_data_2);
             default : branch_en = 1'b0;
         endcase
-        
+
     end
-    
-    assign pc_jump_addr = (opcode == I_IND_JMP) ? ((reg_data_1 + imm_data) & 32'hFFFF_FFFE) : (pc_count_out + imm_data);
 
     always_comb begin
         case (alu_src_a)
@@ -129,26 +211,54 @@ module CPU #(
             2'b00: reg_write_data = alu_res;
             2'b01: reg_write_data = mem_rd_out;
             2'b10: reg_write_data = pc_count_out + 32'd4;
+            2'b11: reg_write_data = csr_rdata;
             default: reg_write_data = alu_res;
         endcase
     end
-    
+
     assign shamt = (opcode == I_ALU) ? curr_ins[24:20] : reg_data_2[4:0];
-    
-    ProgramCounter ProgramCounter_instance (
+
+    CSRUnit CSRUnit_instance (
+        .clk(clk),
+        .rst(rst),
+        .csr_en(csr_en),
+        .func3(func3),
+        .csr_addr(curr_ins[31:20]),
+        .rs1(rs1),
+        .rs1_data(reg_data_1),
+        .csr_data(csr_rdata),
+        .trap_en(trap_en),
+        .mret_en(mret),
+        .trap_pc(pc_count_out),
+        .trap_cause(trap_cause),
+        .trap_val(trap_val),
+        .mtvec_out(mtvec_out),
+        .mepc_out(mepc_out)
+    );
+
+    Memory #(
+        .PROGRAM_FILE(PROGRAM_FILE)
+    ) Memory_instance (
+        .clk(clk),
+        .ins_addr(pc_count_out),
+        .ins_out(curr_ins),
+        .mem_wr_en(mem_wr_en & ~trap_en),
+        .mem_rd_en(mem_rd_en),
+        .mem_byte_en(mem_byte_en),
+        .mem_wr_addr(mem_wr_addr),
+        .mem_data_in(mem_wr_out),
+        .mem_data_out(mem_data_out)
+    );
+
+    ProgramCounter #(
+        .RESET_PC(RESET_PC)
+    ) ProgramCounter_instance (
         .clk(clk),
         .rst(rst),
         .count_en(pc_count_en),
         .jump_en(pc_jump_en),
         .jump_addr(pc_jump_addr),
         .count(pc_count_out)
-    );
-
-    InstructionROM #(
-        .PROGRAM_FILE(PROGRAM_FILE)
-    ) InstructionROM_instance (
-        .addr(pc_count_out),
-        .ins(curr_ins)
     );
 
     InsDecoder InsDecoder_instance (
@@ -173,7 +283,7 @@ module CPU #(
         .rs2(rs2),
         .rd(rd),
         .data_in(reg_write_data),
-        .wr_en(reg_wr_en),
+        .wr_en(reg_wr_en & ~trap_en),
         .data_1(reg_data_1),
         .data_2(reg_data_2)
     );
@@ -188,18 +298,6 @@ module CPU #(
         .load_data(mem_rd_out)
     );
 
-    DataMemory DataMemory_instance (
-        .clk(clk),
-        .rst(rst),
-        .wr_en(mem_wr_en),
-        .rd_en(mem_rd_en),
-        .byte_en(mem_byte_en),
-        .data_in(mem_wr_out),
-        .read_addr(mem_rd_addr),
-        .write_addr(mem_wr_addr),
-        .data_out(mem_data_out)
-    );
-
     ControlUnit ControlUnit_instance (
         .opcode(opcode),
         .branch_en(branch_en),
@@ -209,9 +307,11 @@ module CPU #(
         .alu_src_a(alu_src_a),
         .alu_src(alu_src),
         .wb_sel(wb_sel),
-        .jump_en(pc_jump_en),
+        .jump_en(pc_jump_en_ctrl),
         .alu_op(alu_op),
-        .imm_sel(imm_sel)
+        .imm_sel(imm_sel),
+        .csr_en(csr_en),
+        .func3(func3)
     );
 
     ALUnit ALUnit_instance (
@@ -230,7 +330,11 @@ module CPU #(
         .alu_op(alu_op),
         .alu_ctrl(ctrl)
     );
-    
+
+    assign dbg_mem_wr_en = mem_wr_en & ~trap_en;
+    assign dbg_mem_addr = mem_wr_addr;
+    assign dbg_mem_data = mem_wr_out;
+
 endmodule
 `endif
 
